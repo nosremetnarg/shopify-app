@@ -55,3 +55,4 @@ type = "json"
 name = "Function configuration"
 access.admin = "merchant_read_write"
 access.storefront = "none"
+

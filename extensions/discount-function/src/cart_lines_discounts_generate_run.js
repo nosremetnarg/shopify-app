@@ -17,9 +17,12 @@ import {
 
 export function cartLinesDiscountsGenerateRun(input) {
   if (!input.cart.lines.length) {
-    return { operations: [] };
+    throw new Error("Cart must have at least one line");
   }
 
+  const { cartLinePercentage, orderPercentage, collectionIds } = parseMetafield(
+    input.discount.metafield,
+  );
   const hasOrderDiscountClass = input.discount.discountClasses.includes(
     DiscountClass.Order,
   );
@@ -31,21 +34,49 @@ export function cartLinesDiscountsGenerateRun(input) {
     return { operations: [] };
   }
 
-  const maxCartLine = input.cart.lines.reduce((maxLine, line) => {
-    if (line.cost.subtotalAmount.amount > maxLine.cost.subtotalAmount.amount) {
-      return line;
-    }
-    return maxLine;
-  }, input.cart.lines[0]);
-
   const operations = [];
+  // Add product discounts first if available and allowed
+  if (hasProductDiscountClass && cartLinePercentage > 0) {
+    const cartLineTargets = input.cart.lines.reduce((targets, line) => {
+      if (
+        "product" in line.merchandise &&
+        (line.merchandise.product.inAnyCollection || collectionIds.length === 0)
+      ) {
+        targets.push({
+          cartLine: {
+            id: line.id,
+          },
+        });
+      }
+      return targets;
+    }, []);
 
-  if (hasOrderDiscountClass) {
+    if (cartLineTargets.length > 0) {
+      operations.push({
+        productDiscountsAdd: {
+          candidates: [
+            {
+              message: `${cartLinePercentage}% OFF PRODUCT`,
+              targets: cartLineTargets,
+              value: {
+                percentage: {
+                  value: cartLinePercentage,
+                },
+              },
+            },
+          ],
+          selectionStrategy: ProductDiscountSelectionStrategy.First,
+        },
+      });
+    }
+  }
+  // Then add order discounts if available and allowed
+  if (hasOrderDiscountClass && orderPercentage > 0) {
     operations.push({
       orderDiscountsAdd: {
         candidates: [
           {
-            message: "10% OFF ORDER",
+            message: `${orderPercentage}% OFF ORDER`,
             targets: [
               {
                 orderSubtotal: {
@@ -55,7 +86,7 @@ export function cartLinesDiscountsGenerateRun(input) {
             ],
             value: {
               percentage: {
-                value: 10,
+                value: orderPercentage,
               },
             },
           },
@@ -65,32 +96,25 @@ export function cartLinesDiscountsGenerateRun(input) {
     });
   }
 
-  if (hasProductDiscountClass) {
-    operations.push({
-      productDiscountsAdd: {
-        candidates: [
-          {
-            message: "20% OFF PRODUCT",
-            targets: [
-              {
-                cartLine: {
-                  id: maxCartLine.id,
-                },
-              },
-            ],
-            value: {
-              percentage: {
-                value: 20,
-              },
-            },
-          },
-        ],
-        selectionStrategy: ProductDiscountSelectionStrategy.First,
-      },
-    });
-  }
-
   return {
     operations,
   };
+}
+
+function parseMetafield(metafield) {
+  try {
+    const value = JSON.parse(metafield.value);
+    return {
+      cartLinePercentage: value.cartLinePercentage || 0,
+      orderPercentage: value.orderPercentage || 0,
+      collectionIds: value.collectionIds || [],
+    };
+  } catch (error) {
+    console.error("Error parsing metafield", error);
+    return {
+      cartLinePercentage: 0,
+      orderPercentage: 0,
+      collectionIds: [],
+    };
+  }
 }
