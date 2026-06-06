@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "ae039a7052a721dfbe57984317c13ca7"
-name = "my-first-app"
+name = "HGKD-Discount-App"
 application_url = "https://example.com"
 embedded = true
 

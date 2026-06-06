@@ -1,5 +1,5 @@
 {
-  "name": "my-first-app",
+  "name": "HGKD-Discount-App",
   "private": true,
   "scripts": {
     "build": "react-router build",
