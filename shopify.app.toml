@@ -2,7 +2,6 @@
 
 client_id = "ae039a7052a721dfbe57984317c13ca7"
 name = "HGKD-Discount-App"
-# TODO: Replace with your real domain before submitting for review (no "shopify" or "example" in domain)
 application_url = "https://www.humangoodkinddesigns.com/hgkd-discount-app-shopify"
 embedded = true
 
@@ -19,6 +18,9 @@ api_version = "2026-07"
   [[webhooks.subscriptions]]
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
+
+[auth]
+redirect_urls = [ "https://www.humangoodkinddesigns.com/hgkd-discount-app-shopify/auth/callback" ]
 
 [access_scopes]
 scopes = "write_discounts, read_products"
